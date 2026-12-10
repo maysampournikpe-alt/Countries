@@ -71,8 +71,13 @@ async function answerRecall(page, correct = true) {
 }
 
 async function continueIfFeedback(page) {
-  const btn = page.getByRole('button', { name: /^Continue/ });
-  if (await btn.count()) await btn.first().click();
+  // Wait for the feedback card (correct answers also auto-continue), then make sure it is gone.
+  const btn = page.getByRole('button', { name: /^Continue/ }).first();
+  try {
+    await btn.waitFor({ timeout: 1500 });
+    await btn.click({ timeout: 1000 }).catch(() => {});
+  } catch { /* no feedback in this mode */ }
+  await btn.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
 }
 
 /** Answer whatever question is showing (recall, mc or reverse). */
@@ -215,6 +220,22 @@ async function answerAny(page, correct = true) {
     await page.getByRole('button', { name: /^Review all \d+ now/ }).click();
     await answerRecall(page, true);
     await page.locator('img[alt="Flag to identify"]').first().waitFor({ timeout: 4000 });
+  });
+  await test('train only unmastered flags from a clicked level', async () => {
+    await go('/');
+    const link = page.locator('main a[href^="/review?train="]').first();
+    await link.waitFor({ timeout: 4000 });
+    await link.click();
+    const btn = page.getByRole('button', { name: /^Train \d+ flags now/ });
+    await btn.waitFor({ timeout: 4000 });
+    const n = Number((await btn.innerText()).match(/\d+/)[0]);
+    assert(n > 0, 'no flags to train');
+    await btn.click();
+    for (let i = 0; i < n && !(await page.getByRole('link', { name: 'Take the Final Mastery Exam' }).count()); i++) {
+      await answerRecall(page, true);
+      await continueIfFeedback(page);
+    }
+    await page.getByRole('link', { name: 'Take the Final Mastery Exam' }).waitFor({ timeout: 5000 });
   });
   await test('wrong answer shows side-by-side correction', async () => {
     await go('/challenges/world');

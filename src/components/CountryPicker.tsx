@@ -130,7 +130,7 @@ export function CountryPicker({
                   e.preventDefault();
                   choose(c);
                 }}
-                onMouseEnter={() => setActive(i)}
+                onMouseMove={() => setActive(i)} // move, not enter: a resting pointer under the opening list must not change the choice
                 className={`px-4 py-3 cursor-pointer text-[15px] ${i === active ? 'bg-primary-soft text-ink' : 'text-ink-soft'}`}
               >
                 <span className="font-medium text-ink">{c.name}</span>

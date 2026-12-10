@@ -1,17 +1,26 @@
 import { useMemo, useState } from 'react';
-import { Button, LinkButton, PageHeader, Panel } from '../components/ui';
+import { useSearchParams } from 'react-router-dom';
+import { LevelIcon } from '../components/LevelIcon';
+import { Button, Chip, LinkButton, PageHeader, Panel } from '../components/ui';
 import { COUNTRIES } from '../data/countries';
+import { LEVEL_INFO, levelOf, type Level } from '../engine/mastery';
 import { dueCodes, prioritizedReviews } from '../engine/planner';
 import { shuffle } from '../engine/time';
 import { QuizRunner, type QuizResult } from '../quiz/QuizRunner';
 import { Summary } from '../quiz/Summary';
 import { useStore } from '../store/store';
 
+const TRAINABLE: Level[] = ['learning', 'reviewing', 'provisional'];
+
 export default function Review() {
   const progress = useStore((s) => s.progress);
   const settings = useStore((s) => s.settings);
   const completeSession = useStore((s) => s.completeSession);
   const [codes, setCodes] = useState<string[] | null>(null);
+  const [params] = useSearchParams();
+  const fromLink = (params.get('train') ?? '').split(',').filter((l): l is Level => TRAINABLE.includes(l as Level));
+  const [levels, setLevels] = useState<Level[]>(fromLink.length ? fromLink : TRAINABLE);
+  const [training, setTraining] = useState(false);
   const [result, setResult] = useState<QuizResult | null>(null);
   const [seed, setSeed] = useState(0);
   const now = useMemo(() => Date.now(), [seed]); // fixed per visit so the list doesn't shift mid-read
@@ -30,9 +39,23 @@ export default function Review() {
     const rest = shuffle(COUNTRIES.map((c) => c.code).filter((c) => (progress[c]?.card || progress[c]?.introduced) && !ranked.includes(c)));
     return [...ranked.filter((c) => progress[c]?.card || progress[c]?.introduced), ...rest];
   }, [progress, now]);
+  const byLevel = useMemo(() => {
+    const m = { learning: [], reviewing: [], provisional: [] } as Record<string, string[]>;
+    for (const c of allLearned) m[levelOf(progress[c])]?.push(c);
+    return m;
+  }, [allLearned, progress]);
+  const toTrain = allLearned.filter((c) => levels.includes(levelOf(progress[c])));
   const shaky = useMemo(() => prioritizedReviews(progress, now + 2 * 86400000).filter((c) => !due.includes(c)).slice(0, 15), [progress, now, due]);
 
-  if (result) return <Summary title="Daily Review complete" answers={result.answers} onAgain={() => { setResult(null); setCodes(null); setSeed((s) => s + 1); }} />;
+  if (result)
+    return (
+      <Summary
+        title={training ? 'Training complete' : 'Daily Review complete'}
+        answers={result.answers}
+        onAgain={() => { setResult(null); setCodes(null); setTraining(false); setSeed((s) => s + 1); }}
+        extra={training && <LinkButton to="/exam" className="mt-5">Take the Final Mastery Exam</LinkButton>}
+      />
+    );
   if (codes)
     return (
       <QuizRunner
@@ -49,6 +72,24 @@ export default function Review() {
   return (
     <div className="max-w-3xl">
       <PageHeader title="Daily Review" subtitle="Flags that spaced repetition says are due — reviewed just before you would forget them." />
+      {allLearned.length > 0 && (
+        <Panel className="p-6 mb-4">
+          <h2 className="text-xl font-semibold">Train the flags you haven't mastered yet</h2>
+          <p className="mt-1 text-ink-soft">Pick which groups to train. Missed flags come back in the same session until you get them right. When you're done, take the Final Exam.</p>
+          <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Mastery levels to train">
+            {TRAINABLE.map((l) => (
+              <Chip key={l} active={levels.includes(l)} onClick={() => setLevels(levels.includes(l) ? levels.filter((x) => x !== l) : [...levels, l])}>
+                <span className="inline-flex items-center gap-1.5"><LevelIcon level={l} /> {LEVEL_INFO[l].label} <b className="tabular-nums">{byLevel[l].length}</b></span>
+              </Chip>
+            ))}
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <Button size="lg" disabled={!toTrain.length} onClick={() => { setTraining(true); setCodes(toTrain); }}>Train {toTrain.length} flags now</Button>
+            {!toTrain.length && <span className="text-sm text-ink-soft">{levels.length ? 'No flags in the selected groups.' : 'Select at least one group.'}</span>}
+            <LinkButton to="/exam" variant="ghost">Go to the Final Exam</LinkButton>
+          </div>
+        </Panel>
+      )}
       <Panel className="p-6">
         {due.length ? (
           <>

@@ -1,5 +1,6 @@
 import { LevelIcon } from './LevelIcon';
 import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { CONTINENTS, COUNTRIES } from '../data/countries';
 import { LEVEL_INFO, levelOf, type Level } from '../engine/mastery';
 import { useStore } from '../store/store';
@@ -43,14 +44,26 @@ export function RoadStrip({ tall = false }: { tall?: boolean }) {
   );
 }
 
+const TRAIN_LINK: Level[] = ['learning', 'reviewing', 'provisional'];
+
 export function LevelLegend({ counts }: { counts?: Record<Level, number> }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
       {(Object.keys(LEVEL_INFO) as Level[]).reverse().map((l) => (
-        <li key={l} className="flex items-center gap-1.5">
-          <LevelIcon level={l} />
-          {LEVEL_INFO[l].label}
-          {counts && <b className="text-ink tabular-nums">{counts[l]}</b>}
+        <li key={l}>
+          {counts && counts[l] > 0 && TRAIN_LINK.includes(l) ? (
+            <Link to={`/review?train=${l}`} className="flex items-center gap-1.5 rounded-md hover:text-primary hover:underline" title={`Train your ${LEVEL_INFO[l].label.toLowerCase()} flags`}>
+              <LevelIcon level={l} />
+              {LEVEL_INFO[l].label}
+              <b className="text-ink tabular-nums">{counts[l]}</b>
+            </Link>
+          ) : (
+            <span className="flex items-center gap-1.5">
+              <LevelIcon level={l} />
+              {LEVEL_INFO[l].label}
+              {counts && <b className="text-ink tabular-nums">{counts[l]}</b>}
+            </span>
+          )}
         </li>
       ))}
     </ul>
