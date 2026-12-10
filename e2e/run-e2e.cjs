@@ -210,6 +210,12 @@ async function answerAny(page, correct = true) {
     const after = await page.getByText('Being learned').locator('..').innerText();
     assert(before === after && !/^0/.test(before), `persist mismatch ${before} vs ${after}`);
   });
+  await test('Review all learned flags now, without waiting for due dates', async () => {
+    await go('/review');
+    await page.getByRole('button', { name: /^Review all \d+ now/ }).click();
+    await answerRecall(page, true);
+    await page.locator('img[alt="Flag to identify"]').first().waitFor({ timeout: 4000 });
+  });
   await test('wrong answer shows side-by-side correction', async () => {
     await go('/challenges/world');
     await page.getByRole('button', { name: /^Start/ }).click();

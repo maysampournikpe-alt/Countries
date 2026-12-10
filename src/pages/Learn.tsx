@@ -70,6 +70,7 @@ export default function Learn() {
               <p className="text-ink-soft">{unseen ? 'Your reviews are holding up so well that today is all about new flags.' : 'Every flag is learned and nothing is due. Spaced repetition will bring flags back when they need it.'}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {unseen > 0 && <Button onClick={() => setRunning({ newCodes: pickNewFlags(progress, groupSize(settings, lessonAcc)), reviews: [] })}>Learn new flags</Button>}
+                <LinkButton to="/review" variant="secondary">Review all learned flags now</LinkButton>
                 <LinkButton to="/challenges" variant="secondary">Try a challenge</LinkButton>
                 <LinkButton to="/exam" variant="secondary">Final Mastery Exam</LinkButton>
               </div>

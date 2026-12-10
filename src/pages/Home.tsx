@@ -72,7 +72,7 @@ export default function Home() {
           <h2 className="font-semibold">Reviews due</h2>
           <p className="font-display text-4xl font-semibold tabular-nums mt-1">{due}</p>
           <p className="text-sm text-ink-soft">{due ? 'Reviewing now strengthens memory the most.' : 'Nothing due right now.'}</p>
-          {due > 0 && <LinkButton to="/review" variant="secondary" size="sm" className="mt-3">Start Daily Review</LinkButton>}
+          <LinkButton to="/review" variant="secondary" size="sm" className="mt-3">{due > 0 ? 'Start Daily Review' : 'Review everything now'}</LinkButton>
         </Panel>
         <Panel className="p-5">
           <div className="flex items-center justify-between">
