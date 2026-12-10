@@ -9,6 +9,7 @@ export const emptyProgress = (): CountryProgress => ({
   correct: 0,
   wrong: 0,
   streak: 0,
+  recallStreak: 0,
   correctDays: [],
   maxGap: 0,
   confusions: {},
@@ -51,6 +52,9 @@ export function applyAnswer(prev: CountryProgress | undefined, a: AnswerInput, n
     p.mistakesOpen = Math.min(p.mistakesOpen + 1, 9);
     if (a.chosen) p.confusions[a.chosen] = (p.confusions[a.chosen] ?? 0) + 1;
   }
+  // Only recall (no answer options shown) builds toward mastery; any miss resets it.
+  if (a.format === 'recall') p.recallStreak = correct ? (p.recallStreak ?? 0) + 1 : 0;
+  else if (!correct) p.recallStreak = 0;
   if (correct) p.avgMs = p.avgMs == null ? a.ms : Math.round(p.avgMs * 0.7 + a.ms * 0.3);
 
   let gradedRating: number | undefined;

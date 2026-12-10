@@ -35,6 +35,7 @@ export function applyDiagnostic(
     if (out[code]?.card) p.card = out[code].card;
     p.diag = { ...a, category };
     p.attempts++;
+    p.recallStreak = a.correct ? (p.recallStreak ?? 0) + 1 : 0;
     if (a.correct) {
       p.correct++;
       p.lastResult = 1;

@@ -18,6 +18,7 @@ export interface CountryProgress {
   correct: number;
   wrong: number;
   streak: number; // consecutive correct answers (any format)
+  recallStreak: number; // consecutive correct recall answers (typed or picked, no options)
   lastResult?: 0 | 1;
   lastAt?: number;
   lastGradedAt?: number;

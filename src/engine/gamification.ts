@@ -72,7 +72,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'diagnostic', title: 'Know Thyself', description: 'Complete the diagnostic assessment', icon: '🧭', progress: (s) => [s.diagnostic?.completedAt ? 1 : 0, 1] },
   { id: 'first-lesson', title: 'First Steps', description: 'Complete your first learning session', icon: '👣', progress: (s) => [Object.values(s.days).some((d) => d.newLearned > 0) ? 1 : 0, 1] },
   { id: 'learn-10', title: 'First 10 Flags', description: 'Learn 10 flags', icon: '🏳️', progress: (s) => [Math.min(learnedCount(s), 10), 10] },
-  { id: 'm10', title: 'Ten Mastered', description: 'Master 10 flags (confirmed on separate days)', icon: '⭐', progress: mastered(10) },
+  { id: 'm10', title: 'Ten Mastered', description: 'Master 10 flags (3 correct recalls in a row)', icon: '⭐', progress: mastered(10) },
   { id: 'm25', title: '25 Flags Mastered', description: 'Master 25 flags', icon: '🌟', progress: mastered(25) },
   { id: 'm50', title: 'Half Century', description: 'Master 50 flags', icon: '💫', progress: mastered(50) },
   { id: 'halfway', title: 'Halfway Around the World', description: 'Master 98 flags — half of all 195', icon: '🌍', progress: mastered(98) },

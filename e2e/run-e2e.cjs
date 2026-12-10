@@ -231,11 +231,14 @@ async function answerAny(page, correct = true) {
     const n = Number((await btn.innerText()).match(/\d+/)[0]);
     assert(n > 0, 'no flags to train');
     await btn.click();
-    for (let i = 0; i < n && !(await page.getByRole('link', { name: 'Take the Final Mastery Exam' }).count()); i++) {
+    for (let i = 0; i < n * 3 + 5 && !(await page.getByRole('link', { name: 'Take the Final Mastery Exam' }).count()); i++) {
       await answerRecall(page, true);
       await continueIfFeedback(page);
     }
     await page.getByRole('link', { name: 'Take the Final Mastery Exam' }).waitFor({ timeout: 5000 });
+    await go('/stats');
+    const mastered = Number((await page.getByText('Flags mastered').locator('..').innerText()).match(/\d+/)[0]);
+    assert(mastered >= n, `expected at least ${n} mastered after training, got ${mastered}`);
   });
   await test('wrong answer shows side-by-side correction', async () => {
     await go('/challenges/world');

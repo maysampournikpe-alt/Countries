@@ -100,9 +100,22 @@ const storage: PersistStorage<PersistedState> = {
   },
 };
 
+/** Rebuild a recall streak from answer history for data saved before streaks were tracked. */
+export function streakFromHistory(history: PersistedState['history'], code: string): number {
+  let n = 0;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const h = history[i];
+    if (h.c !== code) continue;
+    if (!h.ok) break;
+    if (h.f === 'recall') n++;
+  }
+  return n;
+}
+
 function revive(s: PersistedState): PersistedState {
   const progress: PersistedState['progress'] = {};
-  for (const [code, p] of Object.entries(s.progress ?? {})) progress[code] = { ...emptyProgress(), ...p, card: reviveCard(p.card) };
+  for (const [code, p] of Object.entries(s.progress ?? {}))
+    progress[code] = { ...emptyProgress(), ...p, recallStreak: p.recallStreak ?? streakFromHistory(s.history ?? [], code), card: reviveCard(p.card) };
   const base = initialState();
   return {
     ...base,
@@ -170,7 +183,7 @@ export const useStore = create<Store>()(
           const history = [...s.history, { t: now, c: a.code, a: a.chosen, ok: (out.correct ? 1 : 0) as 0 | 1, ms: a.ms, f: a.format, m: a.mode }].slice(-HISTORY_CAP);
           const next = award({ ...s, progress, history, days: { ...s.days, [today]: day } }, out.xp, now);
           set(next);
-          if (out.becameMastered) get().pushToast({ kind: 'mastered', title: `${BY_CODE[a.code].name} mastered`, body: 'Confirmed across separate days.', icon: '●' });
+          if (out.becameMastered) get().pushToast({ kind: 'mastered', title: `${BY_CODE[a.code].name} mastered`, body: 'Recalled correctly 3 times in a row.', icon: '●' });
           return { correct: out.correct, xp: out.xp, becameMastered: out.becameMastered };
         },
 

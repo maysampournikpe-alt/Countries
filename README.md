@@ -93,7 +93,7 @@ npm run e2e
 | Immediate corrective feedback | Hattie & Timperley (2007); Butler & Roediger (2008) — feedback after errors prevents learning the wrong answer | Every miss shows the flag you saw next to the flag you named, with the distinguishing cue. The diagnostic and the exam deliberately withhold feedback until the end. |
 | Elaborative encoding and visual association | Dunlosky et al. (elaborative interrogation, "moderate"); dual coding | Each flag has a visual description, a memory trick (clearly marked as invented) and documented symbolism, plus its location on a map. |
 | Desirable difficulty and adaptive difficulty | Bjork (1994) | Lessons fade hints (3 options + description → 4 options + continent → 5 options → typed recall). The group size adapts (4–7) to your recent recall accuracy. |
-| Mastery learning | Bloom (1968) | A flag is "mastered" only after correct, unassisted recall on at least 2 different days, including one success after a gap of 3 or more days, with the latest answer correct. A later miss removes mastery. |
+| Mastery learning | Bloom (1968) | Self-paced: a flag is "mastered" after 3 correct, unassisted recalls in a row (typed or picked from the full list; multiple choice does not count), at any pace. Correct recall on separate days with a 3+ day gap also counts. A later miss removes mastery. Spaced reviews keep coming so mastered flags stay remembered. |
 
 ### Review priority
 

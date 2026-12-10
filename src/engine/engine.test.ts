@@ -7,7 +7,8 @@ import { buildDailyPlan, mcOptions, pickNewFlags, reviewPriority } from './plann
 import { Rating, ratingFor, reviveCard, State } from './scheduler';
 import { dayKey } from './time';
 import type { AnswerInput, CountryProgress } from './types';
-import { defaultSettings } from '../store/store';
+import { defaultSettings, streakFromHistory } from '../store/store';
+import { masteryRounds } from '../pages/Review';
 
 const DAY = 86400000;
 const T0 = new Date(2026, 0, 10, 12).getTime();
@@ -75,9 +76,23 @@ describe('mastery requires recall across sessions including a delayed review', (
     expect(isMastered(p)).toBe(false);
     expect(levelOf(p)).not.toBe('mastered');
   });
-  it('same-day repetition is not mastery', () => {
+  it('self-paced: 3 correct recalls in a row master a flag, even in one sitting', () => {
+    let p = applyAnswer(undefined, recall('BRA', 'BRA'), T0).progress;
+    p = applyAnswer(p, recall('BRA', 'BRA'), T0 + 1000).progress;
+    expect(isMastered(p)).toBe(false);
+    const o = applyAnswer(p, recall('BRA', 'BRA'), T0 + 2000);
+    expect(isMastered(o.progress)).toBe(true);
+    expect(o.becameMastered).toBe(true);
+  });
+  it('multiple choice does not count toward mastery, and a miss resets the streak', () => {
     let p: CountryProgress | undefined;
-    for (let i = 0; i < 5; i++) p = applyAnswer(p, recall('BRA', 'BRA'), T0 + i * 1000).progress;
+    for (let i = 0; i < 5; i++) p = applyAnswer(p, { ...recall('BRA', 'BRA'), format: 'mc' }, T0 + i * 1000).progress;
+    expect(isMastered(p)).toBe(false);
+    p = applyAnswer(p, recall('BRA', 'BRA'), T0 + 10000).progress;
+    p = applyAnswer(p, recall('BRA', 'BRA'), T0 + 11000).progress;
+    p = applyAnswer(p, recall('BRA', 'ARG'), T0 + 12000).progress;
+    expect(p.recallStreak).toBe(0);
+    p = applyAnswer(p, recall('BRA', 'BRA'), T0 + 13000).progress;
     expect(isMastered(p)).toBe(false);
   });
   it('success on separate days with a ≥3-day gap → mastered', () => {
@@ -208,5 +223,23 @@ describe('gamification', () => {
     const a = emptyProgress();
     a.confusions.X = 1;
     expect(emptyProgress().confusions).toEqual({});
+  });
+});
+
+describe('self-paced mastery helpers', () => {
+  it('rebuilds a recall streak from history for older saved data', () => {
+    const h = (c: string, ok: 0 | 1, f: 'recall' | 'mc' = 'recall') => ({ t: 0, c, a: null, ok, ms: 1, f, m: 't' });
+    const history = [h('FRA', 1), h('FRA', 0), h('FRA', 1), h('DEU', 0), h('FRA', 1, 'mc'), h('FRA', 1)];
+    expect(streakFromHistory(history, 'FRA')).toBe(2);
+    expect(streakFromHistory(history, 'DEU')).toBe(0);
+    expect(streakFromHistory(history, 'JPN')).toBe(0);
+  });
+  it('training rounds repeat each flag until it would reach 3 in a row, never back to back', () => {
+    const codes = ['FRA', 'DEU', 'JPN'];
+    const r = masteryRounds(codes, { FRA: { recallStreak: 2 }, DEU: { recallStreak: 0 } });
+    expect(r.filter((c) => c === 'FRA')).toHaveLength(1);
+    expect(r.filter((c) => c === 'DEU')).toHaveLength(3);
+    expect(r.filter((c) => c === 'JPN')).toHaveLength(3);
+    for (let i = 1; i < r.length; i++) expect(r[i]).not.toBe(r[i - 1]);
   });
 });

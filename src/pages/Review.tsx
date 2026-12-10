@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { LevelIcon } from '../components/LevelIcon';
 import { Button, Chip, LinkButton, PageHeader, Panel } from '../components/ui';
 import { COUNTRIES } from '../data/countries';
-import { LEVEL_INFO, levelOf, type Level } from '../engine/mastery';
+import { LEVEL_INFO, levelOf, MASTERY_STREAK, type Level } from '../engine/mastery';
 import { dueCodes, prioritizedReviews } from '../engine/planner';
 import { shuffle } from '../engine/time';
 import { QuizRunner, type QuizResult } from '../quiz/QuizRunner';
@@ -11,6 +11,18 @@ import { Summary } from '../quiz/Summary';
 import { useStore } from '../store/store';
 
 const TRAINABLE: Level[] = ['learning', 'reviewing', 'provisional'];
+
+/** Rounds of shuffled flags: each flag appears as many times as it still needs to reach a 3-in-a-row recall streak. */
+export function masteryRounds(codes: string[], progress: Record<string, { recallStreak?: number }>): string[] {
+  const need = (c: string) => Math.max(1, MASTERY_STREAK - (progress[c]?.recallStreak ?? 0));
+  const out: string[] = [];
+  for (let r = 0; r < MASTERY_STREAK; r++) {
+    const round = shuffle(codes.filter((c) => need(c) > r));
+    if (out.length && round[0] === out[out.length - 1] && round.length > 1) round.push(round.shift()!); // never the same flag twice in a row
+    out.push(...round);
+  }
+  return out;
+}
 
 export default function Review() {
   const progress = useStore((s) => s.progress);
@@ -75,7 +87,7 @@ export default function Review() {
       {allLearned.length > 0 && (
         <Panel className="p-6 mb-4">
           <h2 className="text-xl font-semibold">Train the flags you haven't mastered yet</h2>
-          <p className="mt-1 text-ink-soft">Pick which groups to train. Missed flags come back in the same session until you get them right. When you're done, take the Final Exam.</p>
+          <p className="mt-1 text-ink-soft">Pick which groups to train. Each flag comes back, in later rounds, until you have recalled it 3 times in a row. That masters it. Stop whenever you like; progress is saved. Then take the Final Exam.</p>
           <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Mastery levels to train">
             {TRAINABLE.map((l) => (
               <Chip key={l} active={levels.includes(l)} onClick={() => setLevels(levels.includes(l) ? levels.filter((x) => x !== l) : [...levels, l])}>
@@ -84,7 +96,7 @@ export default function Review() {
             ))}
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Button size="lg" disabled={!toTrain.length} onClick={() => { setTraining(true); setCodes(toTrain); }}>Train {toTrain.length} flags now</Button>
+            <Button size="lg" disabled={!toTrain.length} onClick={() => { setTraining(true); setCodes(masteryRounds(toTrain, progress)); }}>Train {toTrain.length} flags now</Button>
             {!toTrain.length && <span className="text-sm text-ink-soft">{levels.length ? 'No flags in the selected groups.' : 'Select at least one group.'}</span>}
             <LinkButton to="/exam" variant="ghost">Go to the Final Exam</LinkButton>
           </div>
@@ -116,7 +128,7 @@ export default function Review() {
       {allLearned.length > 0 && (
         <Panel className="p-6 mt-4">
           <h2 className="text-xl font-semibold">Review all learned flags now</h2>
-          <p className="mt-1 text-ink-soft">All {allLearned.length} flags you have learned, weakest first, no waiting for due dates. Stop any time; every answer is saved. Note: a flag still needs a correct answer on a later day (3+ days apart) to count as fully mastered, so some reviews will come back.</p>
+          <p className="mt-1 text-ink-soft">All {allLearned.length} flags you have learned, weakest first, no waiting for due dates. Stop any time; every answer is saved. A flag is mastered after 3 correct answers in a row, at your own pace.</p>
           <Button size="lg" className="mt-5" onClick={() => setCodes(allLearned)}>Review all {allLearned.length} now</Button>
         </Panel>
       )}
